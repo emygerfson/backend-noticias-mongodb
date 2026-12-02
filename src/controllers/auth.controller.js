@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { Admin } from "../models/Admin.js";
+import { obterOpcoesCookieSessao } from "../config/session-cookie.js";
 
 const loginSchema = z.object({
   email: z.string().email().max(180),
@@ -115,13 +116,7 @@ export function logout(req, res) {
       });
     }
 
-    const opcoesCookie = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      partitioned: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      path: "/",
-    };
+    const opcoesCookie = obterOpcoesCookieSessao();
 
     res.clearCookie("emygerfson.sid", opcoesCookie);
     res.clearCookie("connect.sid", opcoesCookie);

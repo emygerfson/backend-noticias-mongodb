@@ -9,6 +9,7 @@ import mongoose from "mongoose";
 
 import { testarConexao, conectarBanco } from "./config/database.js";
 import { prepararBanco } from "./config/database-bootstrap.js";
+import { obterOpcoesCookieSessao } from "./config/session-cookie.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import noticiasRoutes from "./routes/noticias.routes.js";
@@ -18,7 +19,6 @@ import mensagensAdminRoutes from "./routes/mensagens-admin.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3333;
-const emProducao = process.env.NODE_ENV === "production";
 
 app.set("trust proxy", 1);
 
@@ -63,12 +63,8 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      httpOnly: true,
-      secure: emProducao,
-      partitioned: emProducao,
-      sameSite: emProducao ? "none" : "lax",
+      ...obterOpcoesCookieSessao(),
       maxAge: 1000 * 60 * 60 * 8,
-      path: "/",
     },
   })
 );
