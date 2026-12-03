@@ -41,7 +41,8 @@ const noticiaSchema = new mongoose.Schema(
     fonte: {
       type: String,
       default: null,
-      maxlength: 255,
+      trim: true,
+      maxlength: 1000,
     },
     status: {
       type: String,

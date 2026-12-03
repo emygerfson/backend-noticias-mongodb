@@ -4,14 +4,42 @@ import { Noticia } from "../models/Noticia.js";
 import { NoticiaImagem } from "../models/NoticiaImagem.js";
 
 const noticiaSchema = z.object({
-  titulo: z.string().min(5).max(200),
-  resumo: z.string().min(10).max(500),
-  conteudo: z.string().min(10),
-  categoria: z.string().min(2).max(100),
-  imagem_url: z.string().optional().nullable(),
-  fonte: z.string().optional().nullable(),
+  titulo: z.string().trim().min(5).max(200),
+  resumo: z.string().trim().min(10).max(500),
+  conteudo: z.string().trim().min(10),
+  categoria: z.string().trim().min(2).max(100),
+  imagem_url: z.string().trim().optional().nullable(),
+  fonte: z.string().trim().max(1000).optional().nullable(),
   status: z.enum(["rascunho", "publicada", "arquivada"]).optional(),
 });
+
+/**
+ * Trata erros de validação (Zod/Mongoose) ou falhas inesperadas ao salvar notícias.
+ */
+function responderErroNoticia(res, erro, mensagemPadrao) {
+  if (erro instanceof z.ZodError) {
+    return res.status(400).json({
+      mensagem: "Verifique os dados informados.",
+      erros: erro.issues,
+    });
+  }
+
+  if (erro?.name === "ValidationError") {
+    return res.status(400).json({
+      mensagem: "Verifique os dados informados.",
+      erros: Object.values(erro.errors).map((item) => ({
+        campo: item.path,
+        mensagem: item.message,
+      })),
+    });
+  }
+
+  console.error(`${mensagemPadrao}:`, erro);
+  return res.status(500).json({
+    mensagem: mensagemPadrao,
+    detalhe: erro.message,
+  });
+}
 
 function gerarSlug(titulo) {
   return titulo
@@ -89,18 +117,7 @@ export async function cadastrarNoticia(req, res) {
       noticia: novaNoticia.toJSON(),
     });
   } catch (erro) {
-    if (erro instanceof z.ZodError) {
-      return res.status(400).json({
-        mensagem: "Verifique os dados informados.",
-        erros: erro.issues,
-      });
-    }
-
-    console.error("Erro ao cadastrar notícia:", erro);
-    return res.status(500).json({
-      mensagem: "Erro ao cadastrar notícia.",
-      detalhe: erro.message,
-    });
+    return responderErroNoticia(res, erro, "Erro ao cadastrar notícia.");
   }
 }
 
@@ -180,18 +197,7 @@ export async function atualizarNoticia(req, res) {
       noticia: noticiaAtual.toJSON(),
     });
   } catch (erro) {
-    if (erro instanceof z.ZodError) {
-      return res.status(400).json({
-        mensagem: "Verifique os dados informados.",
-        erros: erro.issues,
-      });
-    }
-
-    console.error("Erro ao atualizar notícia:", erro);
-    return res.status(500).json({
-      mensagem: "Erro ao atualizar notícia.",
-      detalhe: erro.message,
-    });
+    return responderErroNoticia(res, erro, "Erro ao atualizar notícia.");
   }
 }
 
